@@ -5,6 +5,7 @@ namespace TelegramBotEssentials\Billing\Telegram\CallbackQueries\Admin;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Telegram\Bot\Exceptions\TelegramSDKException;
 use TelegramBotEssentials\Billing\Models\Invoice;
+use TelegramBotEssentials\Billing\Services\InvoiceAdmin;
 use TelegramBotEssentials\Billing\Telegram\Features\Admin\ManageInvoicesFeature;
 use TelegramBotEssentials\Essence\Exceptions\LogicException;
 use TelegramBotEssentials\Essence\Models\BotUser;
@@ -43,16 +44,11 @@ class ManageInvoicesQuery extends CallbackQuery
      */
     public function markAsPaid(Invoice $invoice, int $lastPage = 1, string $sortBy = 'id', string $sortDir = 'desc', int $userId = 0): void
     {
-        if ($invoice->status == 'paid') {
-            wHook()->api()->answerCallbackQuery([
-                'callback_query_id' => wHook()->update()->callbackQuery->id,
-                'text' => __('tbe-billing::manage_invoices.alerts.already_paid'),
-                'show_alert' => true,
-            ]);
+        if (! app(InvoiceAdmin::class)->setStatus($invoice, 'paid')) {
+            $this->alert(__('tbe-billing::manage_invoices.alerts.already_paid'));
 
             return;
         }
-        $invoice->markAsPaid();
         ManageInvoicesFeature::show($invoice, $lastPage, $sortBy, $sortDir, $userId)->update();
     }
 
@@ -63,27 +59,17 @@ class ManageInvoicesQuery extends CallbackQuery
      */
     public function retryFulfillment(Invoice $invoice, int $lastPage = 1, string $sortBy = 'id', string $sortDir = 'desc', int $userId = 0): void
     {
-        if (! $invoice->needsFulfillment()) {
-            wHook()->api()->answerCallbackQuery([
-                'callback_query_id' => wHook()->update()->callbackQuery->id,
-                'text' => __('tbe-billing::manage_invoices.alerts.already_fulfilled'),
-                'show_alert' => true,
-            ]);
+        $done = app(InvoiceAdmin::class)->retryFulfillment($invoice);
 
-            return;
+        $this->alert(__(match ($done) {
+            null => 'tbe-billing::manage_invoices.alerts.already_fulfilled',
+            true => 'tbe-billing::manage_invoices.alerts.fulfilled',
+            false => 'tbe-billing::manage_invoices.alerts.still_not_fulfilled',
+        }));
+
+        if ($done !== null) {
+            ManageInvoicesFeature::show($invoice, $lastPage, $sortBy, $sortDir, $userId)->update();
         }
-
-        $done = wHook()->runForUser($invoice->botUser, fn () => $invoice->fulfill());
-
-        tbeLog('billing')->audit('Retried fulfillment of invoice #{invoice_id}', ['invoice_id' => $invoice->getKey(), 'succeeded' => $done]);
-
-        wHook()->api()->answerCallbackQuery([
-            'callback_query_id' => wHook()->update()->callbackQuery->id,
-            'text' => __($done ? 'tbe-billing::manage_invoices.alerts.fulfilled' : 'tbe-billing::manage_invoices.alerts.still_not_fulfilled'),
-            'show_alert' => true,
-        ]);
-
-        ManageInvoicesFeature::show($invoice, $lastPage, $sortBy, $sortDir, $userId)->update();
     }
 
     /**
@@ -91,16 +77,11 @@ class ManageInvoicesQuery extends CallbackQuery
      */
     public function markAsPending(Invoice $invoice, int $lastPage = 1, string $sortBy = 'id', string $sortDir = 'desc', int $userId = 0): void
     {
-        if ($invoice->status == 'pending') {
-            wHook()->api()->answerCallbackQuery([
-                'callback_query_id' => wHook()->update()->callbackQuery->id,
-                'text' => __('tbe-billing::manage_invoices.alerts.already_pending'),
-                'show_alert' => true,
-            ]);
+        if (! app(InvoiceAdmin::class)->setStatus($invoice, 'pending')) {
+            $this->alert(__('tbe-billing::manage_invoices.alerts.already_pending'));
 
             return;
         }
-        $invoice->markAsPending();
         ManageInvoicesFeature::show($invoice, $lastPage, $sortBy, $sortDir, $userId)->update();
     }
 
@@ -109,16 +90,11 @@ class ManageInvoicesQuery extends CallbackQuery
      */
     public function markAsFailed(Invoice $invoice, int $lastPage = 1, string $sortBy = 'id', string $sortDir = 'desc', int $userId = 0): void
     {
-        if ($invoice->status == 'failed') {
-            wHook()->api()->answerCallbackQuery([
-                'callback_query_id' => wHook()->update()->callbackQuery->id,
-                'text' => __('tbe-billing::manage_invoices.alerts.already_failed'),
-                'show_alert' => true,
-            ]);
+        if (! app(InvoiceAdmin::class)->setStatus($invoice, 'failed')) {
+            $this->alert(__('tbe-billing::manage_invoices.alerts.already_failed'));
 
             return;
         }
-        $invoice->markAsFailed();
         ManageInvoicesFeature::show($invoice, $lastPage, $sortBy, $sortDir, $userId)->update();
     }
 
@@ -141,6 +117,18 @@ class ManageInvoicesQuery extends CallbackQuery
             'chat_id' => wHook()->user()->telegramUser->peer_id,
             'text' => __('tbe-billing::manage_invoices.main.text.enter_page'),
             'reply_markup' => replyKeyboard(),
+        ]);
+    }
+
+    /**
+     * @throws TelegramSDKException
+     */
+    private function alert(string $text): void
+    {
+        wHook()->api()->answerCallbackQuery([
+            'callback_query_id' => wHook()->update()->callbackQuery->id,
+            'text' => $text,
+            'show_alert' => true,
         ]);
     }
 }
