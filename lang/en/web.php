@@ -26,12 +26,7 @@ return [
     ],
     'marked' => 'Marked as :status.',
     'stats' => [
-        'day' => 'Last 24 hours',
-        'week' => 'Last 7 days',
-        'month' => 'Last 30 days',
-        'month_count' => 'Paid this month',
         'buyers' => ':count buyers',
-        'total' => 'All time',
     ],
     'code' => 'Code',
     'discount' => 'Discount',
@@ -61,4 +56,13 @@ return [
     'expiry_keep' => 'Empty keeps the current expiry (:date).',
     'no_expiry' => 'Never expires',
     'usage' => 'Redeemed :count times · :total off in total',
+    'charts' => [
+        'revenue_30' => 'Revenue, last 30 days',
+        'sales_30' => 'Sales, last 30 days',
+        'pending' => 'Waiting for payment',
+        'change' => ':percent% on the 30 days before',
+        'no_previous' => 'Nothing to compare with yet',
+        'revenue' => 'Revenue per day',
+        'by_type' => 'This month by order type',
+    ],
 ];
