@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 use TelegramBotEssentials\Billing\Events\InvoiceFailed;
 use TelegramBotEssentials\Billing\Events\InvoiceFulfillmentFailed;
@@ -20,6 +21,21 @@ use TelegramBotEssentials\Essence\Models\BotUser;
 use TelegramBotEssentials\Essence\Traits\HasMessageMeta;
 use Throwable;
 
+/**
+ * @property int $id
+ * @property int $bot_id
+ * @property int $bot_user_id
+ * @property string $payable_type
+ * @property int|null $payable_id
+ * @property string $price
+ * @property string|null $original_price
+ * @property string $status
+ * @property Carbon|null $fulfilled_at
+ * @property string|null $fulfillment_error
+ * @property Carbon|null $created_at
+ * @property-read BotUser|null $botUser
+ * @property-read Offer|null $offer
+ */
 class Invoice extends Model
 {
     use BelongsToTenant;
@@ -73,6 +89,7 @@ class Invoice extends Model
         return $this->belongsTo(Bot::class);
     }
 
+    /** @return BelongsTo<BotUser, $this> */
     public function botUser(): BelongsTo
     {
         return $this->belongsTo(BotUser::class);
@@ -83,6 +100,7 @@ class Invoice extends Model
         return $this->morphTo();
     }
 
+    /** @return BelongsTo<Offer, $this> */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(Offer::class);

@@ -37,6 +37,7 @@ class OfferRedemption extends Model
         return $this->belongsTo(Invoice::class);
     }
 
+    /** @return BelongsTo<BotUser, $this> */
     public function botUser(): BelongsTo
     {
         return $this->belongsTo(BotUser::class);
