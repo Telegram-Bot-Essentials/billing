@@ -23,6 +23,8 @@ use TelegramBotEssentials\Billing\Telegram\ReplyKeys\Admin\OffersKey;
 use TelegramBotEssentials\Billing\Telegram\StateAnswers\Admin\ManageInvoicesAnswer;
 use TelegramBotEssentials\Billing\Telegram\StateAnswers\Admin\OffersAnswer;
 use TelegramBotEssentials\Billing\Telegram\StateAnswers\Member\InvoiceAnswer;
+use TelegramBotEssentials\Billing\Web\BillingManagePlugin;
+use TelegramBotEssentials\Billing\Web\Manage\InvoiceResource;
 use TelegramBotEssentials\Essence\Exceptions\LogicException;
 use TelegramBotEssentials\Essence\Models\BotUser;
 use TelegramBotEssentials\Settings\DTOs\Setting;
@@ -37,6 +39,9 @@ class TbeBillingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Class names only: Filament is loaded only where the app installed it.
+        webPanels()->manage(BillingManagePlugin::class);
+
         $this->initializeSingletons();
         $this->registerPublishing();
         $this->app->register(EventServiceProvider::class);
@@ -44,6 +49,7 @@ class TbeBillingServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/tbe-billing.php', 'tbe-billing');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'tbe-billing');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'tbe-billing');
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -144,7 +150,13 @@ class TbeBillingServiceProvider extends ServiceProvider
             return;
         }
 
+        // user-management before webUrl has no such parameter: pass it only when it exists.
+        $web = property_exists(UserSection::class, 'webUrl')
+            ? ['webUrl' => fn (BotUser $user): string => InvoiceResource::urlForMember($user)]
+            : [];
+
         app(UserManagementSections::class)->addSection(new UserSection(
+            ...$web,
             key: 'invoices',
             order: 30,
             mode: SectionMode::BUTTON,
