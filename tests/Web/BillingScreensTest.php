@@ -13,6 +13,9 @@ use TelegramBotEssentials\Billing\Web\Manage\InvoiceResource;
 use TelegramBotEssentials\Billing\Web\Manage\ListOffers;
 use TelegramBotEssentials\Billing\Web\Manage\ViewInvoice;
 use TelegramBotEssentials\Billing\Web\Manage\ViewOffer;
+use TelegramBotEssentials\Billing\Web\Widgets\RevenueByTypeChart;
+use TelegramBotEssentials\Billing\Web\Widgets\RevenueChart;
+use TelegramBotEssentials\Billing\Web\Widgets\RevenueStats;
 use TelegramBotEssentials\Essence\Models\BotUser;
 use TelegramBotEssentials\Essence\Web\WebAccounts;
 
@@ -41,11 +44,15 @@ function invoiceFor(BotUser $user, string $status = 'pending', string $price = '
 {
     $order = WebTestOrder::query()->create();
 
-    return Invoice::query()->create([
+    $invoice = Invoice::query()->create([
         'bot_id' => $user->bot_id, 'bot_user_id' => $user->id,
         'payable_type' => WebTestOrder::class, 'payable_id' => $order->id,
-        'price' => $price, 'status' => $status,
+        'price' => $price,
     ]);
+    // status is guarded: only the invoice's own transitions set it.
+    $invoice->forceFill(['status' => $status, 'fulfilled_at' => $status === 'paid' ? now() : null])->saveQuietly();
+
+    return $invoice;
 }
 
 beforeEach(function () {
@@ -180,5 +187,37 @@ describe('offer codes', function () {
         Livewire::test(ViewOffer::class, ['record' => $offer->id])->assertActionHidden('delete')->callAction('toggle');
 
         expect($offer->fresh()->is_enabled)->toBeFalse();
+    });
+});
+
+describe('revenue widgets', function () {
+    it('sums what was paid this month, per day and per kind of order', function () {
+        invoiceFor($this->member, 'paid', '3000');
+        invoiceFor($this->member, 'paid', '2000');
+        invoiceFor($this->member, 'pending', '9999');
+        $this->enterPanel('manage', $this->bot, $this->account);
+
+        Livewire::test(RevenueStats::class)->assertSee(currency()->priceFormat('5000'));
+
+        $chart = Livewire::test(RevenueChart::class);
+        $data = (fn () => $this->getCachedData())->call($chart->instance());
+        expect(array_sum($data['datasets'][0]['data']))->toBe(5000.0)
+            ->and($data['datasets'])->toHaveCount(1);
+
+        $byType = Livewire::test(RevenueByTypeChart::class);
+        expect((fn () => $this->getCachedData())->call($byType->instance())['datasets'][0]['data'])->toBe([5000.0]);
+    });
+
+    it('shows the revenue cards above the invoice list', function () {
+        invoiceFor($this->member, 'paid', '4321');
+
+        $this->get($this->base.'/invoices')->assertOk()->assertSee(__('tbe-billing::web.charts.revenue_30'));
+    });
+
+    it('hides them from who may not manage invoices', function () {
+        $limited = $this->grant($this->makeBotUser($this->bot, 9804), 'web.manage');
+        $this->enterPanel('manage', $this->bot, $this->panelAccount($limited));
+
+        expect(RevenueStats::canView())->toBeFalse()->and(RevenueChart::canView())->toBeFalse();
     });
 });
