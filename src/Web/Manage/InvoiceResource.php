@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use TelegramBotEssentials\Billing\Models\Invoice;
 use TelegramBotEssentials\Billing\Services\InvoiceAdmin;
 use TelegramBotEssentials\Billing\Services\InvoiceStats;
+use TelegramBotEssentials\Billing\Web\Widgets\RevenueStats;
 use TelegramBotEssentials\Essence\Models\BotUser;
 use TelegramBotEssentials\Essence\Models\TelegramUser;
 use TelegramBotEssentials\Essence\Web\Filament\PanelResource;
@@ -145,6 +146,11 @@ class InvoiceResource extends PanelResource
             'failed' => 'danger',
             default => 'warning',
         };
+    }
+
+    public static function getWidgets(): array
+    {
+        return [RevenueStats::class];
     }
 
     public static function getPages(): array
