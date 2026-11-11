@@ -98,7 +98,7 @@ class InvoiceResource extends PanelResource
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['botUser.telegramUser', 'offer']))
             ->columns([
-                TextColumn::make('id')->label('#')->sortable(),
+                TextColumn::make('id')->label('#')->sortable()->copyable(),
                 TextColumn::make('member')
                     ->label((string) __('tbe-billing::web.member'))
                     ->state(fn (Invoice $record): string => self::memberName($record->botUser)),
