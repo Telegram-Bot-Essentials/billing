@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Filament\Livewire\GlobalSearch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -219,5 +220,21 @@ describe('revenue widgets', function () {
         $this->enterPanel('manage', $this->bot, $this->panelAccount($limited));
 
         expect(RevenueStats::canView())->toBeFalse()->and(RevenueChart::canView())->toBeFalse();
+    });
+});
+
+describe('sidebar search', function () {
+    it('finds this bot\'s invoices by member, never another bot\'s', function () {
+        $mine = invoiceFor($this->member, 'paid', '7700');
+        $otherBot = $this->makeBot(['unique_id' => 'other-bot']);
+        $outsider = $this->makeBotUser($otherBot, 9900);
+        $outsider->telegramUser->update(['username' => 'buyer_outsider']);
+        $theirs = invoiceFor($outsider, 'paid', '1234567');
+        $this->enterPanel('manage', $this->bot, $this->account);
+
+        Livewire::test(GlobalSearch::class)->set('search', 'buyer')
+            ->assertSee('#'.$mine->id)
+            ->assertDontSee('buyer_outsider')
+            ->assertDontSee('1,234,567');
     });
 });
