@@ -198,13 +198,18 @@ class Invoice extends Model
      */
     public function replyToView(): array
     {
+        $chatId = $this->botUser?->peerId() ?? 0;
+        if ($chatId === 0) {
+            return [];
+        }
+
         $messageId = $this->messageMeta()
             ->where('tag', 'invoice_view')
-            ->where('chat_id', $this->botUser->telegramUser->peer_id)
+            ->where('chat_id', $chatId)
             ->latest('id')
             ->value('message_id');
 
-        if (! $messageId) {
+        if (! is_numeric($messageId)) {
             return [];
         }
 
