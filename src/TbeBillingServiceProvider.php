@@ -152,27 +152,18 @@ class TbeBillingServiceProvider extends ServiceProvider
             return;
         }
 
-        // user-management before summaries takes the bot's wording only: hand it the old label then.
-        $shown = property_exists(UserSection::class, 'summary')
-            ? [
-                'summary' => fn (BotUser $user): SectionSummary => new SectionSummary(
-                    title: __('tbe-billing::user_management.section.title'),
-                    value: Invoice::query()->where('bot_user_id', $user->id)->count(),
-                    emoji: '🧾',
-                    icon: Heroicon::OutlinedDocumentText,
-                ),
-                'webUrl' => fn (BotUser $user): string => InvoiceResource::urlForMember($user),
-            ]
-            : ['label' => fn (BotUser $user) => __('tbe-billing::user_management.section.label', [
-                'count' => Invoice::query()->where('bot_user_id', $user->id)->count(),
-            ])];
-
         app(UserManagementSections::class)->addSection(new UserSection(
-            ...$shown,
             key: 'invoices',
             order: 30,
             mode: SectionMode::BUTTON,
             target: fn (BotUser $user) => encodeCallback(ManageInvoicesFeature::$type, 'user', [$user->id]),
+            webUrl: fn (BotUser $user): string => InvoiceResource::urlForMember($user),
+            summary: fn (BotUser $user): SectionSummary => new SectionSummary(
+                title: __('tbe-billing::user_management.section.title'),
+                value: Invoice::query()->where('bot_user_id', $user->id)->count(),
+                emoji: '🧾',
+                icon: Heroicon::OutlinedDocumentText,
+            ),
         ));
 
         // Paid invoices only: pending and failed ones are not money the member has spent.
