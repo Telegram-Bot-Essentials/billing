@@ -15,8 +15,11 @@ use TelegramBotEssentials\Billing\Services\InvoiceAdmin;
 use TelegramBotEssentials\Billing\Services\InvoiceStats;
 use TelegramBotEssentials\Billing\Web\Widgets\RevenueStats;
 use TelegramBotEssentials\Essence\Models\BotUser;
-use TelegramBotEssentials\Essence\Models\TelegramUser;
+use TelegramBotEssentials\Essence\Web\Filament\PanelDates;
+use TelegramBotEssentials\Essence\Web\Filament\PanelGroup;
+use TelegramBotEssentials\Essence\Web\Filament\PanelMembers;
 use TelegramBotEssentials\Essence\Web\Filament\PanelResource;
+use UnitEnum;
 
 /** Every invoice of the bot: what it was for, whether it was paid and delivered. */
 class InvoiceResource extends PanelResource
@@ -30,6 +33,8 @@ class InvoiceResource extends PanelResource
     protected static ?string $tenantOwnershipRelationshipName = 'bot';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
+
+    protected static string|UnitEnum|null $navigationGroup = PanelGroup::Sales;
 
     public static function getNavigationLabel(): string
     {
@@ -46,12 +51,10 @@ class InvoiceResource extends PanelResource
         return (string) __('tbe-billing::web.nav_invoices');
     }
 
-    public static function getNavigationBadge(): ?string
+    /** Paid but not delivered: the ones an admin has to look at, inside the current bot. */
+    public static function waitingCount(): int
     {
-        // Paid but not delivered: the ones an admin has to look at.
-        $stuck = Invoice::query()->where('status', 'paid')->whereNull('fulfilled_at')->count();
-
-        return $stuck > 0 ? (string) $stuck : null;
+        return static::getEloquentQuery()->where('status', 'paid')->whereNull('fulfilled_at')->count();
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -87,7 +90,7 @@ class InvoiceResource extends PanelResource
                     ->trueIcon(Heroicon::OutlinedExclamationTriangle)->trueColor('danger')
                     ->falseIcon('')->toggleable(),
                 TextColumn::make('offer.code')->label((string) __('tbe-billing::web.offer'))->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('created_at')->label((string) __('tbe-billing::web.created'))->since()->sortable(),
+                PanelDates::since(TextColumn::make('created_at'))->label((string) __('tbe-billing::web.created'))->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -110,6 +113,9 @@ class InvoiceResource extends PanelResource
                     ->searchable(false),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
+            ->emptyStateHeading((string) __('tbe-billing::web.empty.invoices'))
             ->recordUrl(fn (Invoice $record): string => ViewInvoice::getUrl(['record' => $record]));
     }
 
@@ -121,12 +127,7 @@ class InvoiceResource extends PanelResource
 
     public static function memberName(mixed $user): string
     {
-        $telegramUser = $user instanceof BotUser ? $user->telegramUser : null;
-        if (! $telegramUser instanceof TelegramUser) {
-            return '?';
-        }
-
-        return $telegramUser->username ? '@'.$telegramUser->username : ((string) $telegramUser->full_name ?: (string) $telegramUser->peer_id);
+        return PanelMembers::label($user);
     }
 
     public static function money(mixed $amount): string

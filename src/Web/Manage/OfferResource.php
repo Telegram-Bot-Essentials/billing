@@ -12,7 +12,10 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use TelegramBotEssentials\Billing\Models\Offer;
+use TelegramBotEssentials\Essence\Web\Filament\PanelDates;
+use TelegramBotEssentials\Essence\Web\Filament\PanelGroup;
 use TelegramBotEssentials\Essence\Web\Filament\PanelResource;
+use UnitEnum;
 
 /**
  * Discount codes. Every value goes through OfferService, the bot's own
@@ -29,6 +32,8 @@ class OfferResource extends PanelResource
     protected static ?string $tenantOwnershipRelationshipName = 'bot';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+
+    protected static string|UnitEnum|null $navigationGroup = PanelGroup::Marketing;
 
     public static function getNavigationLabel(): string
     {
@@ -55,11 +60,14 @@ class OfferResource extends PanelResource
                 TextColumn::make('redemptions_count')->label((string) __('tbe-billing::web.redeemed'))
                     ->state(fn (Offer $record): string => $record->usage_limit ? $record->redemptions_count.' / '.$record->usage_limit : (string) $record->redemptions_count)
                     ->sortable(),
-                TextColumn::make('expires_at')->label((string) __('tbe-billing::web.expires'))->since()->placeholder('—')
+                PanelDates::since(TextColumn::make('expires_at'))->label((string) __('tbe-billing::web.expires'))->placeholder('—')
                     ->color(fn (Offer $record): ?string => $record->isExpired() ? 'danger' : null)->sortable(),
                 ToggleColumn::make('is_enabled')->label((string) __('tbe-billing::web.enabled')),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
+            ->emptyStateHeading((string) __('tbe-billing::web.empty.offers'))
             ->recordUrl(fn (Offer $record): string => ViewOffer::getUrl(['record' => $record]));
     }
 
