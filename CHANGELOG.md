@@ -6,6 +6,37 @@ stabilizes at 1.0 a `0.0.x` bump may carry breaking changes.
 
 ## [Unreleased]
 
+## [0.0.54] - 2026-11-11
+
+### Added
+
+- Type invoices, offers and their relations.
+- Manage invoices and offer codes in the panel.
+- Add the billing panel plugin.
+- Add the invoice and offer views.
+- Register the plugin and link the profile's invoices.
+- Translate the screens to english.
+- Translate the screens to persian.
+- Chart revenue instead of the text stats.
+- Put the revenue cards above the invoices.
+- Add the revenue widgets to the dashboard.
+- Translate the charts to english.
+- Translate the charts to persian.
+- Add the plain profile section title.
+- Add the persian profile section title.
+- Give the profile section as a summary.
+- Add empty-list messages.
+- Group, date and tidy the panel screens.
+- Find invoices from the sidebar search.
+- Build the invoice and offer pages from the shared components.
+- Let the record number be copied from the list.
+
+### Changed
+
+- Move invoice status changes into a service.
+- Change invoices from the bot through the service.
+- Drop the text stats views.
+
 ## [0.0.53] - 2026-11-03
 
 ### Changed
