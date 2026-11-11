@@ -9,17 +9,19 @@
             </x-filament::section>
         @endif
         <x-filament::section>
-            <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:1rem;">
-                <div><dt style="font-size:.875rem;opacity:.7;">{{ __('tbe-billing::web.member') }}</dt><dd style="font-weight:600;">{{ $R::memberName($invoice->botUser) }}</dd></div>
-                <div><dt style="font-size:.875rem;opacity:.7;">{{ __('tbe-billing::web.for') }}</dt><dd style="font-weight:600;">{{ $this->kind() }}</dd></div>
-                <div><dt style="font-size:.875rem;opacity:.7;">{{ __('tbe-billing::web.price') }}</dt><dd style="font-weight:600;">{{ $R::money($invoice->price) }}</dd></div>
-                <div><dt style="font-size:.875rem;opacity:.7;">{{ __('tbe-billing::web.status') }}</dt><dd><x-filament::badge :color="$R::statusColor($invoice->status)">{{ $R::statusLabel($invoice->status) }}</x-filament::badge></dd></div>
+            <x-tbe::facts>
+                <x-tbe::fact :label="__('tbe-billing::web.member')" :value="$R::memberName($invoice->botUser)" />
+                <x-tbe::fact :label="__('tbe-billing::web.for')" :value="$this->kind()" />
+                <x-tbe::fact :label="__('tbe-billing::web.price')" :value="$R::money($invoice->price)" />
+                <x-tbe::fact :label="__('tbe-billing::web.status')">
+                    <x-filament::badge :color="$R::statusColor($invoice->status)">{{ $R::statusLabel($invoice->status) }}</x-filament::badge>
+                </x-tbe::fact>
                 @if ($invoice->offer)
-                    <div><dt style="font-size:.875rem;opacity:.7;">{{ __('tbe-billing::web.offer') }}</dt><dd style="font-weight:600;"><code>{{ $invoice->offer->code }}</code> · {{ $R::money($invoice->original_price) }} → {{ $R::money($invoice->price) }}</dd></div>
+                    <x-tbe::fact :label="__('tbe-billing::web.offer')"><code>{{ $invoice->offer->code }}</code> · {{ $R::money($invoice->original_price) }} → {{ $R::money($invoice->price) }}</x-tbe::fact>
                 @endif
-                <div><dt style="font-size:.875rem;opacity:.7;">{{ __('tbe-billing::web.payment') }}</dt><dd style="font-weight:600;">{{ $invoice->paymentAttempt ? class_basename($invoice->paymentAttempt).' #'.$invoice->paymentAttempt->getKey().' · '.($invoice->paymentAttempt->status ?? '—') : '—' }}</dd></div>
-                <div><dt style="font-size:.875rem;opacity:.7;">{{ __('tbe-billing::web.created') }}</dt><dd style="font-weight:600;">{{ $invoice->created_at?->format('Y-m-d H:i') }}</dd></div>
-            </dl>
+                <x-tbe::fact :label="__('tbe-billing::web.payment')" :value="$invoice->paymentAttempt ? class_basename($invoice->paymentAttempt).' #'.$invoice->paymentAttempt->getKey().' · '.($invoice->paymentAttempt->status ?? '—') : null" />
+                <x-tbe::fact :label="__('tbe-billing::web.created')"><x-tbe::when :at="$invoice->created_at" exact /></x-tbe::fact>
+            </x-tbe::facts>
         </x-filament::section>
         <x-filament::section>
             <x-slot name="heading">{{ __('tbe-billing::web.order') }}</x-slot>
