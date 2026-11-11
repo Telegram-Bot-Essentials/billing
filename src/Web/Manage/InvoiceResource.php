@@ -71,7 +71,7 @@ class InvoiceResource extends PanelResource
 
     public static function getGlobalSearchResultTitle(Model $record): string
     {
-        return '#'.$record->getKey();
+        return $record instanceof Invoice ? '#'.$record->id : '';
     }
 
     /** @return array<string, string> */
