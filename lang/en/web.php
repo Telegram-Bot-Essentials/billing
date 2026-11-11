@@ -65,4 +65,8 @@ return [
         'revenue' => 'Revenue per day',
         'by_type' => 'This month by order type',
     ],
+    'empty' => [
+        'offers' => 'No offers yet',
+        'invoices' => 'No invoices yet',
+    ],
 ];
