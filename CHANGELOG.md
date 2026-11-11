@@ -33,9 +33,14 @@ stabilizes at 1.0 a `0.0.x` bump may carry breaking changes.
 
 ### Changed
 
+- Conflict with user-management before 0.0.30.
 - Move invoice status changes into a service.
 - Change invoices from the bot through the service.
 - Drop the text stats views.
+
+### Fixed
+
+- Skip the reply when the member has no known chat.
 
 ## [0.0.53] - 2026-11-03
 
