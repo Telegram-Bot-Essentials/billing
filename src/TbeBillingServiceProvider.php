@@ -2,6 +2,7 @@
 
 namespace TelegramBotEssentials\Billing;
 
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,7 @@ use TelegramBotEssentials\Essence\Models\BotUser;
 use TelegramBotEssentials\Settings\DTOs\Setting;
 use TelegramBotEssentials\Settings\Enums\SettingType;
 use TelegramBotEssentials\UserManagement\DTOs\BotUserSort;
+use TelegramBotEssentials\UserManagement\DTOs\SectionSummary;
 use TelegramBotEssentials\UserManagement\DTOs\UserSection;
 use TelegramBotEssentials\UserManagement\Enums\SectionMode;
 use TelegramBotEssentials\UserManagement\Services\BotUserSorts;
@@ -150,19 +152,26 @@ class TbeBillingServiceProvider extends ServiceProvider
             return;
         }
 
-        // user-management before webUrl has no such parameter: pass it only when it exists.
-        $web = property_exists(UserSection::class, 'webUrl')
-            ? ['webUrl' => fn (BotUser $user): string => InvoiceResource::urlForMember($user)]
-            : [];
+        // user-management before summaries takes the bot's wording only: hand it the old label then.
+        $shown = property_exists(UserSection::class, 'summary')
+            ? [
+                'summary' => fn (BotUser $user): SectionSummary => new SectionSummary(
+                    title: __('tbe-billing::user_management.section.title'),
+                    value: Invoice::query()->where('bot_user_id', $user->id)->count(),
+                    emoji: '🧾',
+                    icon: Heroicon::OutlinedDocumentText,
+                ),
+                'webUrl' => fn (BotUser $user): string => InvoiceResource::urlForMember($user),
+            ]
+            : ['label' => fn (BotUser $user) => __('tbe-billing::user_management.section.label', [
+                'count' => Invoice::query()->where('bot_user_id', $user->id)->count(),
+            ])];
 
         app(UserManagementSections::class)->addSection(new UserSection(
-            ...$web,
+            ...$shown,
             key: 'invoices',
             order: 30,
             mode: SectionMode::BUTTON,
-            label: fn (BotUser $user) => __('tbe-billing::user_management.section.label', [
-                'count' => Invoice::query()->where('bot_user_id', $user->id)->count(),
-            ]),
             target: fn (BotUser $user) => encodeCallback(ManageInvoicesFeature::$type, 'user', [$user->id]),
         ));
 
