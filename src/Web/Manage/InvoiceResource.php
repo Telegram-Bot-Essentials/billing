@@ -10,6 +10,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use TelegramBotEssentials\Billing\Models\Invoice;
 use TelegramBotEssentials\Billing\Services\InvoiceAdmin;
 use TelegramBotEssentials\Billing\Services\InvoiceStats;
@@ -60,6 +61,36 @@ class InvoiceResource extends PanelResource
     public static function getNavigationBadgeColor(): ?string
     {
         return 'danger';
+    }
+
+    /** @return list<string> an invoice by its number, or its member's username */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['id', 'botUser.telegramUser.username'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        return '#'.$record->getKey();
+    }
+
+    /** @return array<string, string> */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return $record instanceof Invoice ? [
+            (string) __('tbe-billing::web.member') => PanelMembers::label($record->botUser),
+            (string) __('tbe-billing::web.price') => self::money($record->price),
+        ] : [];
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return ViewInvoice::getUrl(['record' => $record]);
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with('botUser.telegramUser');
     }
 
     public static function table(Table $table): Table
