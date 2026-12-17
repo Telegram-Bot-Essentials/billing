@@ -4,6 +4,7 @@ namespace TelegramBotEssentials\Billing\Console\Commands;
 
 use Illuminate\Console\Command;
 use Telegram\Bot\Objects\Update;
+use TelegramBotEssentials\Billing\Models\Abstract\PaymentAttempt;
 use TelegramBotEssentials\Billing\Models\Invoice;
 use TelegramBotEssentials\Essence\Support\WebhookContext;
 
@@ -11,7 +12,7 @@ class MarkOverdueInvoicesAsFailed extends Command
 {
     protected $signature = 'tbe:billing:mark-overdue-invoices-failed';
 
-    protected $description = 'Mark pending invoices as failed if they have been unpaid for more than 1 day';
+    protected $description = 'Mark pending invoices as failed if they have been unpaid for more than 1 day, unless a payment for them awaits review';
 
     public function handle(): void
     {
@@ -21,6 +22,10 @@ class MarkOverdueInvoicesAsFailed extends Command
             ->where('created_at', '<=', now()->subDay())
             ->chunkById(100, function ($invoices) use (&$count) {
                 foreach ($invoices as $invoice) {
+                    if ($invoice->paymentAttempt instanceof PaymentAttempt && $invoice->paymentAttempt->awaitsReview()) {
+                        continue;
+                    }
+
                     $botUser = $invoice->botUser;
                     $bot = $botUser->bot;
 
