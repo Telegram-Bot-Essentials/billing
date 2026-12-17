@@ -20,6 +20,17 @@ abstract class PaymentAttempt extends Model
         return $this->morphOne(Invoice::class, 'payment_attempt');
     }
 
+    /**
+     * The member says they paid and a reviewer has yet to look. An invoice
+     * waiting on one is not overdue: failing it would leave a payment that
+     * may be real with nothing to settle. Gateways that review payments by
+     * hand say so; the rest never wait.
+     */
+    public function awaitsReview(): bool
+    {
+        return false;
+    }
+
     public function attemptSucceed(): void
     {
         $this->attemptSucceedHook();
