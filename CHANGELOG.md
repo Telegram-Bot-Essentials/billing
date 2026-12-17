@@ -6,6 +6,17 @@ stabilizes at 1.0 a `0.0.x` bump may carry breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- `PaymentAttempt::awaitsReview()`, false by default: a gateway that reviews
+  payments by hand says when a member's payment is waiting on a reviewer.
+
+### Fixed
+
+- The overdue job no longer fails an invoice whose payment awaits review. A
+  receipt sent in time was failed a day later, and its review could no longer
+  be accepted.
+
 ## [0.0.54] - 2026-11-11
 
 ### Added
