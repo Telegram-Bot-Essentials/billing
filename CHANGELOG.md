@@ -6,6 +6,8 @@ stabilizes at 1.0 a `0.0.x` bump may carry breaking changes.
 
 ## [Unreleased]
 
+## [0.0.55] - 2026-12-17
+
 ### Added
 
 - `PaymentAttempt::awaitsReview()`, false by default: a gateway that reviews
